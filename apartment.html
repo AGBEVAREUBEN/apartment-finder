@@ -1,0 +1,267 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title id="page-title">Apartment Details — YabaSpace</title>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+
+<header class="site-header">
+  <div class="wrap nav">
+    <a href="index.html" class="brand"><span class="brand-mark">Y</span>YabaSpace<span class="dot">.</span></a>
+    <nav class="nav-links">
+      <a href="index.html">Home</a>
+      <a href="search.html">Find Apartments</a>
+      <a href="about.html">About</a>
+      <a href="contact.html">Contact</a>
+    </nav>
+    <div class="nav-actions">
+      <div id="nav-auth-slot" style="display:flex; gap:10px; align-items:center;"></div>
+      <button class="nav-toggle" aria-label="Menu">☰</button>
+    </div>
+  </div>
+</header>
+
+<div class="wrap section-sm" id="apt-content">
+  <!-- populated by JS -->
+</div>
+
+<footer class="site-footer">
+  <div class="wrap footer-grid">
+    <div>
+      <div class="footer-brand">YabaSpace</div>
+      <p style="color:var(--gray-300); max-width:280px;">A student-first apartment finder connecting YABATECH students with verified landlords around Yaba, Akoka, Onike, Sabo and Ebute-Metta.</p>
+    </div>
+    <div><h4>Students</h4><ul><li><a href="search.html">Find apartments</a></li><li><a href="register.html">Create account</a></li><li><a href="dashboard-student.html">My favourites</a></li></ul></div>
+    <div><h4>Landlords</h4><ul><li><a href="register.html">List a property</a></li><li><a href="dashboard-landlord.html">Landlord dashboard</a></li><li><a href="contact.html">Get support</a></li></ul></div>
+    <div><h4>Company</h4><ul><li><a href="about.html">About YabaSpace</a></li><li><a href="contact.html">Contact us</a></li><li><a href="dashboard-admin.html">Admin</a></li></ul></div>
+  </div>
+  <div class="wrap footer-bottom">
+    <span>© 2026 YabaSpace. ND Project — Dept. of Computer Science, YABATECH.</span>
+    <span>Built for academic purposes.</span>
+  </div>
+</footer>
+
+<div class="modal-overlay" id="report-modal">
+  <div class="modal-box">
+    <div class="modal-head">
+      <h3>Report this listing</h3>
+      <button class="close-x" onclick="closeReportModal()">✕</button>
+    </div>
+    <form id="report-form" class="form-grid">
+      <div class="field">
+        <label for="report-reason">Reason</label>
+        <select id="report-reason" required>
+          <option value="">Select a reason</option>
+          <option>Apartment doesn't exist / fake listing</option>
+          <option>Photos don't match the apartment</option>
+          <option>Landlord asked for payment before inspection</option>
+          <option>Already rented / no longer available</option>
+          <option>Other</option>
+        </select>
+      </div>
+      <div class="field">
+        <label for="report-details">Additional details</label>
+        <textarea id="report-details" rows="4" style="border:1px solid var(--gray-300); border-radius:8px; padding:10px; font-family:inherit;" placeholder="Tell us what happened..."></textarea>
+      </div>
+      <button type="submit" class="btn btn-danger btn-block">Submit report</button>
+    </form>
+  </div>
+</div>
+
+<script src="js/data.js"></script>
+<script src="js/app.js"></script>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script>
+  const id = new URLSearchParams(location.search).get("id");
+  const apt = getApartmentById(id);
+  const container = document.getElementById("apt-content");
+
+  if (!apt) {
+    container.innerHTML = `<div class="empty-state"><h3>Listing not found</h3><p>It may have been removed by the landlord or an admin.</p><a href="search.html" class="btn btn-primary">Back to search</a></div>`;
+  } else {
+    document.getElementById("page-title").textContent = apt.title + " — YabaSpace";
+    const total = apt.rent + apt.caution + apt.agency + apt.agreement;
+    const reviews = getReviews().filter(r => r.aptId === apt.id);
+
+    container.innerHTML = `
+      <div class="breadcrumbs"><a href="search.html">Find Apartments</a> / ${apt.community} / ${apt.title}</div>
+      <div class="details-grid">
+        <div>
+          <div class="gallery">
+            <img src="${apt.images[0]}" alt="${apt.title} - main photo">
+            <div class="thumbs">
+              <img src="${apt.images[1] || apt.images[0]}" alt="${apt.title} - photo 2">
+              <div style="background:var(--green-900); display:flex; align-items:center; justify-content:center; color:white; font-family:var(--font-mono); font-size:0.8rem;">
+                📍 ${apt.distanceKm} km from YABATECH
+              </div>
+            </div>
+          </div>
+
+          <div style="display:flex; justify-content:space-between; align-items:flex-start; margin-top:22px; gap:14px; flex-wrap:wrap;">
+            <div>
+              <span class="badge-inline">${apt.verified ? "✓ Verified listing" : "⚠ Unverified — inspect before paying"}</span>
+              <h1 style="margin-top:8px;">${apt.title}</h1>
+              <p style="margin:0; color:var(--gray-500);">${apt.address}</p>
+            </div>
+            <span class="status-badge ${apt.status}">${apt.status === "available" ? "Available now" : "Occupied"}</span>
+          </div>
+
+          <div class="spec-grid">
+            <div class="spec-item"><div class="k">Type</div><div class="v">${apt.type}</div></div>
+            <div class="spec-item"><div class="k">Rooms / Bathrooms</div><div class="v">${apt.rooms} / ${apt.bathrooms}</div></div>
+            <div class="spec-item"><div class="k">Water supply</div><div class="v">${apt.water}</div></div>
+            <div class="spec-item"><div class="k">Security</div><div class="v">${apt.security}</div></div>
+          </div>
+
+          <h3>About this apartment</h3>
+          <p>${apt.description}</p>
+
+          <h3>Amenities</h3>
+          <div class="amenity-row">
+            ${apt.amenities.map(a => `<span class="tag-pill">${a}</span>`).join("")}
+            ${apt.internet ? `<span class="tag-pill">Internet-ready</span>` : ""}
+          </div>
+
+          <h3 style="margin-top:28px;">Location & getting around</h3>
+          <div class="map-box"><div id="leaflet-map" style="height:280px;"></div></div>
+          <div class="map-legend">
+            <span>🚶 ${apt.walkMin} min walk</span>
+            <span>🚗 ${apt.driveMin} min drive</span>
+            <span>${apt.distanceKm} km from YABATECH main gate</span>
+          </div>
+
+          <h3 style="margin-top:28px;">Nearby</h3>
+          <div class="nearby-grid">
+            <div class="nearby-item">🚌 Bus stop<br><strong>3 min walk</strong></div>
+            <div class="nearby-item">🏥 Hospital<br><strong>9 min walk</strong></div>
+            <div class="nearby-item">🏦 Bank / ATM<br><strong>6 min walk</strong></div>
+            <div class="nearby-item">💊 Pharmacy<br><strong>4 min walk</strong></div>
+            <div class="nearby-item">🍲 Eateries<br><strong>2 min walk</strong></div>
+            <div class="nearby-item">👮 Police station<br><strong>12 min walk</strong></div>
+          </div>
+
+          <h3 style="margin-top:28px;">Student reviews</h3>
+          <div class="panel" style="padding:18px;">
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+              <div><span class="stars">★★★★★</span> <strong>${apt.rating}</strong> <span style="color:var(--gray-500);">(${apt.reviews} reviews)</span></div>
+              <button class="btn btn-ghost btn-sm" id="write-review-btn">Write a review</button>
+            </div>
+            <div id="review-form-wrap" style="display:none; margin-bottom:14px;">
+              <form id="review-form" class="form-grid">
+                <div class="field">
+                  <label for="rv-rating">Your rating</label>
+                  <select id="rv-rating"><option value="5">★★★★★ Excellent</option><option value="4">★★★★☆ Good</option><option value="3">★★★☆☆ Okay</option><option value="2">★★☆☆☆ Poor</option><option value="1">★☆☆☆☆ Bad</option></select>
+                </div>
+                <div class="field">
+                  <label for="rv-text">Your review</label>
+                  <textarea id="rv-text" rows="3" style="border:1px solid var(--gray-300); border-radius:8px; padding:10px; font-family:inherit;" placeholder="Water supply, landlord responsiveness, safety..."></textarea>
+                </div>
+                <button class="btn btn-primary btn-sm" type="submit">Post review</button>
+              </form>
+            </div>
+            <div id="review-list">
+              ${reviews.length ? reviews.map(r => `
+                <div class="review-item">
+                  <div class="review-head"><span>${r.author}</span><span>${"★".repeat(r.rating)}${"☆".repeat(5-r.rating)}</span></div>
+                  <p style="margin:0;">${r.text}</p>
+                </div>`).join("") : `<p style="color:var(--gray-500); margin:0;">No written reviews yet for this listing — be the first.</p>`}
+            </div>
+          </div>
+        </div>
+
+        <div>
+          <div class="detail-price-box">
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:14px;">
+              <div class="apt-price" style="font-size:1.3rem;">${formatNaira(apt.rent)} <span>/ year</span></div>
+              <button class="fav-btn ${isFavourite(apt.id) ? "active" : ""}" style="border:1px solid var(--gray-300);" onclick="toggleFavourite('${apt.id}', this)">${isFavourite(apt.id) ? "♥" : "♡"}</button>
+            </div>
+            <div class="price-line"><span>Annual rent</span><span class="mono">${formatNaira(apt.rent)}</span></div>
+            <div class="price-line"><span>Caution fee (refundable)</span><span class="mono">${formatNaira(apt.caution)}</span></div>
+            <div class="price-line"><span>Agency fee</span><span class="mono">${formatNaira(apt.agency)}</span></div>
+            <div class="price-line"><span>Agreement fee</span><span class="mono">${formatNaira(apt.agreement)}</span></div>
+            <div class="price-line total"><span>Total payable</span><span class="mono">${formatNaira(total)}</span></div>
+
+            <button class="btn btn-primary btn-block" style="margin-top:16px;" id="contact-btn" ${apt.status === "occupied" ? "disabled" : ""}>
+              ${apt.status === "occupied" ? "Currently occupied" : "Contact landlord"}
+            </button>
+            <button class="btn btn-ghost btn-block" style="margin-top:10px;" id="report-btn">🚩 Report this listing</button>
+
+            <div class="landlord-box">
+              <div class="landlord-avatar">${apt.landlord.split(" ").map(s=>s[0]).slice(0,2).join("")}</div>
+              <div>
+                <div style="font-weight:600;">${apt.landlord} ${apt.landlordVerified ? "✓" : ""}</div>
+                <div style="font-size:0.82rem; color:var(--gray-500);">Landlord ${apt.landlordVerified ? "· Verified" : "· Not yet verified"}</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    `;
+
+    // map
+    const m = L.map('leaflet-map').setView([apt.lat, apt.lng], 15);
+    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { attribution: '&copy; OpenStreetMap contributors' }).addTo(m);
+    L.marker([apt.lat, apt.lng]).addTo(m).bindPopup(apt.title).openPopup();
+    L.marker(YABATECH_LATLNG_FALLBACK()).addTo(m).bindPopup("YABATECH Main Gate");
+    L.polyline([[apt.lat, apt.lng], YABATECH_LATLNG_FALLBACK()], { color: "#2F8F58", dashArray: "6 8" }).addTo(m);
+    function YABATECH_LATLNG_FALLBACK() { return [6.5132, 3.3793]; }
+
+    document.getElementById("contact-btn").addEventListener("click", () => {
+      const session = getSession();
+      if (!session) { toast("Log in as a student to contact landlords."); return; }
+      toast(`Contact request sent. ${apt.landlord} will reach you at your registered phone/email.`);
+    });
+
+    document.getElementById("report-btn").addEventListener("click", () => {
+      document.getElementById("report-modal").classList.add("open");
+    });
+
+    document.getElementById("report-form").addEventListener("submit", (e) => {
+      e.preventDefault();
+      const reports = getReports();
+      reports.push({
+        id: "RPT-" + Date.now(),
+        aptId: apt.id,
+        aptTitle: apt.title,
+        reason: document.getElementById("report-reason").value,
+        details: document.getElementById("report-details").value,
+        date: new Date().toISOString().slice(0,10),
+        status: "pending"
+      });
+      saveReports(reports);
+      closeReportModal();
+      toast("Report submitted. Our admin team will review this listing.");
+      e.target.reset();
+    });
+
+    document.getElementById("write-review-btn").addEventListener("click", () => {
+      const session = getSession();
+      if (!session) { toast("Log in as a student to write a review."); return; }
+      document.getElementById("review-form-wrap").style.display =
+        document.getElementById("review-form-wrap").style.display === "none" ? "block" : "none";
+    });
+
+    document.getElementById("review-form").addEventListener("submit", (e) => {
+      e.preventDefault();
+      const session = getSession();
+      const list = getReviews();
+      list.push({
+        aptId: apt.id,
+        author: session ? session.name : "Anonymous student",
+        rating: Number(document.getElementById("rv-rating").value),
+        text: document.getElementById("rv-text").value || "(No comment left)"
+      });
+      saveReviews(list);
+      toast("Review posted. Thanks for helping other students!");
+      setTimeout(() => location.reload(), 700);
+    });
+  }
+
+  function closeReportModal() { document.getElementById("report-modal").classList.remove("open"); }
+</script>
+</body>
+</html>

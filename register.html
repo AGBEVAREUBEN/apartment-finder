@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Create Account — YabaSpace</title>
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+
+<header class="site-header">
+  <div class="wrap nav">
+    <a href="index.html" class="brand"><span class="brand-mark">Y</span>YabaSpace<span class="dot">.</span></a>
+    <nav class="nav-links">
+      <a href="index.html">Home</a>
+      <a href="search.html">Find Apartments</a>
+      <a href="about.html">About</a>
+      <a href="contact.html">Contact</a>
+    </nav>
+    <div class="nav-actions">
+      <div id="nav-auth-slot" style="display:flex; gap:10px; align-items:center;"></div>
+      <button class="nav-toggle" aria-label="Menu">☰</button>
+    </div>
+  </div>
+</header>
+
+<div class="auth-wrap">
+  <div class="auth-card">
+    <div class="auth-tabs">
+      <a href="login.html">Log in</a>
+      <a href="register.html" class="active">Create account</a>
+    </div>
+    <h2 style="margin-bottom:6px;">Create your account</h2>
+    <p style="margin-bottom:16px;">Tell us who you are, and we'll set up the right dashboard.</p>
+
+    <div class="role-select" id="role-select">
+      <button type="button" class="role-opt active" data-role="student">🎓 I'm a student</button>
+      <button type="button" class="role-opt" data-role="landlord">🏠 I'm a landlord</button>
+    </div>
+
+    <div id="form-msg" class="form-msg"></div>
+
+    <form id="register-form" class="form-grid" style="margin-top:18px;">
+      <div class="field">
+        <label for="name">Full name</label>
+        <input type="text" id="name" required placeholder="e.g. Chiamaka Eze">
+      </div>
+      <div class="field" id="matric-field">
+        <label for="matric">Matric / registration number</label>
+        <input type="text" id="matric" placeholder="ND/CS/24/0000">
+      </div>
+      <div class="field" id="phone-field" style="display:none;">
+        <label for="phone">Phone number</label>
+        <input type="text" id="phone" placeholder="080X XXX XXXX">
+      </div>
+      <div class="field">
+        <label for="reg-email">Email</label>
+        <input type="email" id="reg-email" required placeholder="you@example.com">
+      </div>
+      <div class="field">
+        <label for="reg-password">Password</label>
+        <input type="password" id="reg-password" required minlength="6" placeholder="At least 6 characters">
+      </div>
+      <button type="submit" class="btn btn-primary btn-block">Create account</button>
+    </form>
+  </div>
+</div>
+
+<footer class="site-footer">
+  <div class="wrap footer-grid">
+    <div>
+      <div class="footer-brand">YabaSpace</div>
+      <p style="color:var(--gray-300); max-width:280px;">A student-first apartment finder connecting YABATECH students with verified landlords around Yaba, Akoka, Onike, Sabo and Ebute-Metta.</p>
+    </div>
+    <div><h4>Students</h4><ul><li><a href="search.html">Find apartments</a></li><li><a href="register.html">Create account</a></li><li><a href="dashboard-student.html">My favourites</a></li></ul></div>
+    <div><h4>Landlords</h4><ul><li><a href="register.html">List a property</a></li><li><a href="dashboard-landlord.html">Landlord dashboard</a></li><li><a href="contact.html">Get support</a></li></ul></div>
+    <div><h4>Company</h4><ul><li><a href="about.html">About YabaSpace</a></li><li><a href="contact.html">Contact us</a></li><li><a href="dashboard-admin.html">Admin</a></li></ul></div>
+  </div>
+  <div class="wrap footer-bottom">
+    <span>© 2026 YabaSpace. ND Project — Dept. of Computer Science, YABATECH.</span>
+    <span>Built for academic purposes.</span>
+  </div>
+</footer>
+
+<script src="js/data.js"></script>
+<script src="js/app.js"></script>
+<script>
+  let selectedRole = "student";
+  document.querySelectorAll(".role-opt").forEach(btn => {
+    btn.addEventListener("click", () => {
+      document.querySelectorAll(".role-opt").forEach(b => b.classList.remove("active"));
+      btn.classList.add("active");
+      selectedRole = btn.dataset.role;
+      document.getElementById("matric-field").style.display = selectedRole === "student" ? "grid" : "none";
+      document.getElementById("phone-field").style.display = selectedRole === "landlord" ? "grid" : "none";
+    });
+  });
+
+  document.getElementById("register-form").addEventListener("submit", (e) => {
+    e.preventDefault();
+    const msg = document.getElementById("form-msg");
+    const email = document.getElementById("reg-email").value.trim().toLowerCase();
+    const users = getUsers();
+
+    if (users.some(u => u.email.toLowerCase() === email)) {
+      msg.className = "form-msg error";
+      msg.textContent = "An account already exists with that email. Try logging in instead.";
+      return;
+    }
+
+    const newUser = {
+      id: "U-" + Date.now(),
+      role: selectedRole,
+      name: document.getElementById("name").value.trim(),
+      email,
+      password: document.getElementById("reg-password").value,
+      matric: document.getElementById("matric").value.trim(),
+      phone: document.getElementById("phone").value.trim()
+    };
+    users.push(newUser);
+    saveUsers(users);
+    setSession(newUser);
+
+    msg.className = "form-msg success";
+    msg.textContent = `Account created. Welcome, ${newUser.name}! Redirecting to your dashboard...`;
+    const dash = selectedRole === "student" ? "dashboard-student.html" : "dashboard-landlord.html";
+    setTimeout(() => location.href = dash, 800);
+  });
+</script>
+</body>
+</html>

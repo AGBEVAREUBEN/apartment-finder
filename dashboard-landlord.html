@@ -1,0 +1,234 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Landlord Dashboard — YabaSpace</title>
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+
+<header class="site-header">
+  <div class="wrap nav">
+    <a href="index.html" class="brand"><span class="brand-mark">Y</span>YabaSpace<span class="dot">.</span></a>
+    <nav class="nav-links">
+      <a href="index.html">Home</a>
+      <a href="search.html">Find Apartments</a>
+      <a href="about.html">About</a>
+      <a href="contact.html">Contact</a>
+    </nav>
+    <div class="nav-actions">
+      <div id="nav-auth-slot" style="display:flex; gap:10px; align-items:center;"></div>
+      <button class="nav-toggle" aria-label="Menu">☰</button>
+    </div>
+  </div>
+</header>
+
+<div class="dash-shell">
+  <aside class="dash-sidebar">
+    <div class="brand"><span class="brand-mark">Y</span>YabaSpace</div>
+    <nav class="dash-nav">
+      <a href="#" class="active">Overview</a>
+      <a href="search.html">← Back to search</a>
+    </nav>
+  </aside>
+
+  <main class="dash-main">
+    <div class="dash-topbar">
+      <div>
+        <h2 style="margin-bottom:2px;" id="welcome-heading">Welcome back</h2>
+        <p style="margin:0;">Manage the apartments you have listed on YabaSpace.</p>
+      </div>
+      <button class="btn btn-primary" id="add-listing-btn">+ Add listing</button>
+    </div>
+
+    <div class="stat-grid">
+      <div class="stat-card"><div class="num" id="stat-total">0</div><div class="label">Total listings</div></div>
+      <div class="stat-card"><div class="num" id="stat-available">0</div><div class="label">Available</div></div>
+      <div class="stat-card"><div class="num" id="stat-occupied">0</div><div class="label">Occupied</div></div>
+      <div class="stat-card"><div class="num" id="stat-pending">0</div><div class="label">Pending review</div></div>
+    </div>
+
+    <div class="panel">
+      <div class="panel-head"><h3>My listings</h3></div>
+      <table class="data-table">
+        <thead><tr><th>Apartment</th><th>Community</th><th>Rent / yr</th><th>Status</th><th>Verified</th><th>Actions</th></tr></thead>
+        <tbody id="listings-tbody"></tbody>
+      </table>
+    </div>
+
+    <div class="panel">
+      <div class="panel-head"><h3>Recent enquiries</h3></div>
+      <table class="data-table">
+        <thead><tr><th>Student</th><th>Apartment</th><th>Message</th><th>Date</th></tr></thead>
+        <tbody>
+          <tr><td>Chiamaka Eze</td><td>Self-Contain Studio, Off Herbert Macaulay</td><td>Is this still available for August resumption?</td><td class="mono">2026-06-29</td></tr>
+          <tr><td>David Umeh</td><td>Mini Flat, Herbert Macaulay Close</td><td>Can I inspect this weekend?</td><td class="mono">2026-06-27</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </main>
+</div>
+
+<div class="modal-overlay" id="listing-modal">
+  <div class="modal-box">
+    <div class="modal-head">
+      <h3 id="modal-title">Add a new listing</h3>
+      <button class="close-x" onclick="closeListingModal()">✕</button>
+    </div>
+    <form id="listing-form" class="form-grid">
+      <input type="hidden" id="l-id">
+      <div class="field"><label for="l-title">Apartment title</label><input id="l-title" required placeholder="e.g. Self-Contain, off Herbert Macaulay"></div>
+      <div class="field">
+        <label for="l-type">Type</label>
+        <select id="l-type"><option>Shared Room</option><option>Self-Contain</option><option>Mini Flat</option><option>2 Bedroom Flat</option></select>
+      </div>
+      <div class="field">
+        <label for="l-community">Community</label>
+        <select id="l-community"><option>Yaba</option><option>Sabo</option><option>Onike</option><option>Akoka</option><option>Fadeyi</option><option>Ebute-Metta</option></select>
+      </div>
+      <div class="field"><label for="l-address">Full address</label><input id="l-address" required placeholder="Street, area"></div>
+      <div class="field"><label for="l-rent">Annual rent (₦)</label><input id="l-rent" type="number" required min="0" placeholder="350000"></div>
+      <div class="field"><label for="l-rooms">Number of rooms</label><input id="l-rooms" type="number" required min="1" value="1"></div>
+      <div class="field"><label for="l-distance">Distance from YABATECH (km)</label><input id="l-distance" type="number" step="0.1" required min="0" placeholder="0.9"></div>
+      <div class="field"><label for="l-desc">Description</label><textarea id="l-desc" rows="3" style="border:1px solid var(--gray-300); border-radius:8px; padding:10px; font-family:inherit;"></textarea></div>
+      <button type="submit" class="btn btn-primary btn-block">Save listing</button>
+      <p style="font-size:0.78rem; color:var(--gray-500); text-align:center; margin:0;">New listings are marked "pending" until an admin approves them.</p>
+    </form>
+  </div>
+</div>
+
+<script src="js/data.js"></script>
+<script src="js/app.js"></script>
+<script>
+  const session = requireRole("landlord");
+
+  function myListings() {
+    return getApartments().filter(a => a.landlord === session.name || a.landlordEmail === session.email);
+  }
+
+  function renderListings() {
+    const list = myListings();
+    document.getElementById("stat-total").textContent = list.length;
+    document.getElementById("stat-available").textContent = list.filter(a => a.status === "available").length;
+    document.getElementById("stat-occupied").textContent = list.filter(a => a.status === "occupied").length;
+    document.getElementById("stat-pending").textContent = list.filter(a => a.approval === "pending").length;
+
+    document.getElementById("listings-tbody").innerHTML = list.length ? list.map(a => `
+      <tr>
+        <td>${a.title}</td>
+        <td>${a.community}</td>
+        <td class="mono">${formatNaira(a.rent)}</td>
+        <td><span class="status-badge ${a.status}">${a.status}</span></td>
+        <td>${a.verified ? "✓ Yes" : "Not yet"}</td>
+        <td class="row-actions">
+          <button class="icon-btn" onclick="editListing('${a.id}')">Edit</button>
+          <button class="icon-btn" onclick="toggleOccupied('${a.id}')">${a.status === "available" ? "Mark occupied" : "Mark available"}</button>
+          <button class="icon-btn danger" onclick="deleteListing('${a.id}')">Delete</button>
+        </td>
+      </tr>`).join("") : `<tr><td colspan="6" style="color:var(--gray-500);">You haven't listed any apartments yet. Click "Add listing" to get started.</td></tr>`;
+  }
+
+  function toggleOccupied(id) {
+    const all = getApartments();
+    const apt = all.find(a => a.id === id);
+    apt.status = apt.status === "available" ? "occupied" : "available";
+    saveApartments(all);
+    renderListings();
+    toast(`Marked as ${apt.status}.`);
+  }
+
+  function deleteListing(id) {
+    if (!confirm("Remove this listing? This cannot be undone.")) return;
+    saveApartments(getApartments().filter(a => a.id !== id));
+    renderListings();
+    toast("Listing removed.");
+  }
+
+  function editListing(id) {
+    const apt = getApartmentById(id);
+    document.getElementById("modal-title").textContent = "Edit listing";
+    document.getElementById("l-id").value = apt.id;
+    document.getElementById("l-title").value = apt.title;
+    document.getElementById("l-type").value = apt.type;
+    document.getElementById("l-community").value = apt.community;
+    document.getElementById("l-address").value = apt.address;
+    document.getElementById("l-rent").value = apt.rent;
+    document.getElementById("l-rooms").value = apt.rooms;
+    document.getElementById("l-distance").value = apt.distanceKm;
+    document.getElementById("l-desc").value = apt.description;
+    document.getElementById("listing-modal").classList.add("open");
+  }
+
+  document.getElementById("add-listing-btn").addEventListener("click", () => {
+    document.getElementById("modal-title").textContent = "Add a new listing";
+    document.getElementById("listing-form").reset();
+    document.getElementById("l-id").value = "";
+    document.getElementById("listing-modal").classList.add("open");
+  });
+
+  function closeListingModal() { document.getElementById("listing-modal").classList.remove("open"); }
+
+  document.getElementById("listing-form").addEventListener("submit", (e) => {
+    e.preventDefault();
+    const all = getApartments();
+    const id = document.getElementById("l-id").value;
+    const distanceKm = Number(document.getElementById("l-distance").value);
+
+    if (id) {
+      const idx = all.findIndex(a => a.id === id);
+      Object.assign(all[idx], {
+        title: document.getElementById("l-title").value,
+        type: document.getElementById("l-type").value,
+        community: document.getElementById("l-community").value,
+        address: document.getElementById("l-address").value,
+        rent: Number(document.getElementById("l-rent").value),
+        rooms: Number(document.getElementById("l-rooms").value),
+        distanceKm,
+        walkMin: Math.round(distanceKm * 12),
+        driveMin: Math.round(distanceKm * 4),
+        description: document.getElementById("l-desc").value
+      });
+      toast("Listing updated.");
+    } else {
+      all.push({
+        id: "APT-" + Date.now(),
+        title: document.getElementById("l-title").value,
+        type: document.getElementById("l-type").value,
+        community: document.getElementById("l-community").value,
+        address: document.getElementById("l-address").value,
+        lat: 6.5132 + (Math.random() - 0.5) * 0.02,
+        lng: 3.3793 + (Math.random() - 0.5) * 0.02,
+        distanceKm, walkMin: Math.round(distanceKm * 12), driveMin: Math.round(distanceKm * 4),
+        rent: Number(document.getElementById("l-rent").value),
+        caution: Math.round(Number(document.getElementById("l-rent").value) * 0.12),
+        agency: Math.round(Number(document.getElementById("l-rent").value) * 0.1),
+        agreement: Math.round(Number(document.getElementById("l-rent").value) * 0.1),
+        rooms: Number(document.getElementById("l-rooms").value),
+        bathrooms: 1,
+        amenities: ["Water", "Electricity (Prepaid)"],
+        internet: false, water: "Borehole", security: "Standard",
+        status: "available",
+        approval: "pending",
+        verified: false,
+        rating: 0, reviews: 0,
+        posted: new Date().toISOString().slice(0,10),
+        landlord: session.name,
+        landlordEmail: session.email,
+        landlordPhone: session.phone || "",
+        landlordVerified: false,
+        images: ["https://images.unsplash.com/photo-1502672260266-1c1ef2d93688?w=800&q=80"],
+        description: document.getElementById("l-desc").value
+      });
+      toast("Listing submitted for admin review.");
+    }
+    saveApartments(all);
+    closeListingModal();
+    renderListings();
+  });
+
+  document.getElementById("welcome-heading").textContent = `Welcome back, ${session.name.split(" ")[0]}`;
+  renderListings();
+</script>
+</body>
+</html>

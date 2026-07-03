@@ -1,0 +1,263 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Find Apartments — YabaSpace</title>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+
+<header class="site-header">
+  <div class="wrap nav">
+    <a href="index.html" class="brand"><span class="brand-mark">Y</span>YabaSpace<span class="dot">.</span></a>
+    <nav class="nav-links">
+      <a href="index.html">Home</a>
+      <a href="search.html">Find Apartments</a>
+      <a href="about.html">About</a>
+      <a href="contact.html">Contact</a>
+    </nav>
+    <div class="nav-actions">
+      <div id="nav-auth-slot" style="display:flex; gap:10px; align-items:center;"></div>
+      <button class="nav-toggle" aria-label="Menu">☰</button>
+    </div>
+  </div>
+</header>
+
+<section class="section-sm">
+  <div class="wrap">
+    <div class="section-head">
+      <div><span class="tag">180+ listings</span><h2>Find your apartment near YABATECH</h2></div>
+    </div>
+
+    <div class="search-layout">
+      <aside class="filters-panel">
+        <div class="filter-group">
+          <label for="f-keyword">Keyword</label>
+          <input type="text" id="f-keyword" placeholder="e.g. self-contain, Sabo...">
+        </div>
+
+        <div class="filter-group">
+          <label for="f-community">Community</label>
+          <select id="f-community">
+            <option value="">All communities</option>
+            <option>Yaba</option>
+            <option>Sabo</option>
+            <option>Onike</option>
+            <option>Akoka</option>
+            <option>Fadeyi</option>
+            <option>Ebute-Metta</option>
+          </select>
+        </div>
+
+        <div class="filter-group">
+          <label for="f-type">Apartment type</label>
+          <select id="f-type">
+            <option value="">Any type</option>
+            <option>Shared Room</option>
+            <option>Self-Contain</option>
+            <option>Mini Flat</option>
+            <option>2 Bedroom Flat</option>
+          </select>
+        </div>
+
+        <div class="filter-group">
+          <label for="f-budget">Max rent: <span id="f-budget-val" class="mono">₦1,000,000</span></label>
+          <input type="range" id="f-budget" min="100000" max="1000000" step="10000" value="1000000">
+        </div>
+
+        <div class="filter-group">
+          <label for="f-distance">Max distance from campus: <span id="f-distance-val" class="mono">5 km</span></label>
+          <input type="range" id="f-distance" min="0.5" max="5" step="0.1" value="5">
+        </div>
+
+        <div class="filter-group">
+          <label>Amenities</label>
+          <div class="checkbox-list" id="f-amenities">
+            <label><input type="checkbox" value="Internet-ready"> Internet-ready</label>
+            <label><input type="checkbox" value="Security"> Security / gated</label>
+            <label><input type="checkbox" value="Parking"> Parking</label>
+            <label><input type="checkbox" value="Electricity (Prepaid)"> Prepaid electricity</label>
+          </div>
+        </div>
+
+        <div class="filter-group">
+          <label><input type="checkbox" id="f-available-only" checked style="margin-right:6px;">Only show available</label>
+          <label><input type="checkbox" id="f-verified-only" style="margin-right:6px;">Only verified landlords</label>
+        </div>
+
+        <button class="btn btn-ghost btn-block" id="f-reset">Reset filters</button>
+      </aside>
+
+      <div>
+        <div class="results-toolbar">
+          <div class="results-count" id="results-count">— listings</div>
+          <div style="display:flex; align-items:center; gap:14px;">
+            <select id="sort-select" style="border:1px solid var(--gray-300); border-radius:8px; padding:8px 10px; font-size:0.85rem;">
+              <option value="distance">Sort: Closest to campus</option>
+              <option value="price-asc">Sort: Price (low to high)</option>
+              <option value="price-desc">Sort: Price (high to low)</option>
+              <option value="rating">Sort: Highest rated</option>
+            </select>
+            <div class="view-toggle">
+              <button id="view-list-btn" class="active">List</button>
+              <button id="view-map-btn">Map</button>
+            </div>
+          </div>
+        </div>
+
+        <div id="list-view">
+          <div class="card-grid" id="results-grid"></div>
+        </div>
+
+        <div id="map-view" style="display:none;">
+          <div class="map-box"><div id="leaflet-map"></div></div>
+          <div class="map-legend">
+            <span><span class="legend-dot" style="background:#2F8F58;"></span>Verified landlord</span>
+            <span><span class="legend-dot" style="background:#6B756F;"></span>Unverified listing</span>
+            <span><span class="legend-dot" style="background:#14532D;"></span>YABATECH main gate</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<footer class="site-footer">
+  <div class="wrap footer-grid">
+    <div>
+      <div class="footer-brand">YabaSpace</div>
+      <p style="color:var(--gray-300); max-width:280px;">A student-first apartment finder connecting YABATECH students with verified landlords around Yaba, Akoka, Onike, Sabo and Ebute-Metta.</p>
+    </div>
+    <div><h4>Students</h4><ul><li><a href="search.html">Find apartments</a></li><li><a href="register.html">Create account</a></li><li><a href="dashboard-student.html">My favourites</a></li></ul></div>
+    <div><h4>Landlords</h4><ul><li><a href="register.html">List a property</a></li><li><a href="dashboard-landlord.html">Landlord dashboard</a></li><li><a href="contact.html">Get support</a></li></ul></div>
+    <div><h4>Company</h4><ul><li><a href="about.html">About YabaSpace</a></li><li><a href="contact.html">Contact us</a></li><li><a href="dashboard-admin.html">Admin</a></li></ul></div>
+  </div>
+  <div class="wrap footer-bottom">
+    <span>© 2026 YabaSpace. ND Project — Dept. of Computer Science, YABATECH.</span>
+    <span>Built for academic purposes.</span>
+  </div>
+</footer>
+
+<script src="js/data.js"></script>
+<script src="js/app.js"></script>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script>
+  const YABATECH_LATLNG = [6.5132, 3.3793];
+  let map = null;
+  const params = new URLSearchParams(location.search);
+
+  // Pre-fill filters from query params (from home page hero search)
+  if (params.get("community")) document.getElementById("f-community").value = params.get("community");
+  if (params.get("type")) document.getElementById("f-type").value = params.get("type");
+  if (params.get("budget")) {
+    document.getElementById("f-budget").value = params.get("budget");
+  }
+
+  function currentFilters() {
+    const amenities = Array.from(document.querySelectorAll("#f-amenities input:checked")).map(el => el.value);
+    return {
+      keyword: document.getElementById("f-keyword").value.trim().toLowerCase(),
+      community: document.getElementById("f-community").value,
+      type: document.getElementById("f-type").value,
+      maxBudget: Number(document.getElementById("f-budget").value),
+      maxDistance: Number(document.getElementById("f-distance").value),
+      amenities,
+      availableOnly: document.getElementById("f-available-only").checked,
+      verifiedOnly: document.getElementById("f-verified-only").checked,
+      sort: document.getElementById("sort-select").value
+    };
+  }
+
+  function applyFilters() {
+    const f = currentFilters();
+    document.getElementById("f-budget-val").textContent = formatNaira(f.maxBudget);
+    document.getElementById("f-distance-val").textContent = f.maxDistance.toFixed(1) + " km";
+
+    let list = getApartments().filter(a => {
+      if (f.keyword && !(a.title.toLowerCase().includes(f.keyword) || a.community.toLowerCase().includes(f.keyword) || a.type.toLowerCase().includes(f.keyword))) return false;
+      if (f.community && a.community !== f.community) return false;
+      if (f.type && a.type !== f.type) return false;
+      if (a.rent > f.maxBudget) return false;
+      if (a.distanceKm > f.maxDistance) return false;
+      if (f.availableOnly && a.status !== "available") return false;
+      if (f.verifiedOnly && !a.verified) return false;
+      if (f.amenities.length && !f.amenities.every(am => a.amenities.includes(am) || (am === "Internet-ready" && a.internet))) return false;
+      return true;
+    });
+
+    if (f.sort === "distance") list.sort((a,b) => a.distanceKm - b.distanceKm);
+    if (f.sort === "price-asc") list.sort((a,b) => a.rent - b.rent);
+    if (f.sort === "price-desc") list.sort((a,b) => b.rent - a.rent);
+    if (f.sort === "rating") list.sort((a,b) => b.rating - a.rating);
+
+    document.getElementById("results-count").textContent = `${list.length} listing${list.length !== 1 ? "s" : ""} found`;
+    renderCardGrid(document.getElementById("results-grid"), list);
+
+    if (map) updateMapMarkers(list);
+    return list;
+  }
+
+  document.querySelectorAll("#f-keyword, #f-community, #f-type, #f-budget, #f-distance, #sort-select, #f-available-only, #f-verified-only").forEach(el => {
+    el.addEventListener("input", applyFilters);
+  });
+  document.querySelectorAll("#f-amenities input").forEach(el => el.addEventListener("change", applyFilters));
+
+  document.getElementById("f-reset").addEventListener("click", () => {
+    document.getElementById("f-keyword").value = "";
+    document.getElementById("f-community").value = "";
+    document.getElementById("f-type").value = "";
+    document.getElementById("f-budget").value = 1000000;
+    document.getElementById("f-distance").value = 5;
+    document.querySelectorAll("#f-amenities input").forEach(el => el.checked = false);
+    document.getElementById("f-available-only").checked = true;
+    document.getElementById("f-verified-only").checked = false;
+    applyFilters();
+  });
+
+  let markersLayer = null;
+  function initMap() {
+    if (map) return;
+    map = L.map('leaflet-map').setView(YABATECH_LATLNG, 14);
+    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+      attribution: '&copy; OpenStreetMap contributors'
+    }).addTo(map);
+    L.marker(YABATECH_LATLNG).addTo(map).bindPopup("<strong>YABATECH Main Gate</strong>");
+    markersLayer = L.layerGroup().addTo(map);
+  }
+
+  function updateMapMarkers(list) {
+    if (!markersLayer) return;
+    markersLayer.clearLayers();
+    list.forEach(a => {
+      const color = a.verified ? "#2F8F58" : "#6B756F";
+      const icon = L.divIcon({
+        className: "",
+        html: `<div style="background:${color}; width:14px; height:14px; border-radius:50%; border:2px solid white; box-shadow:0 1px 4px rgba(0,0,0,.4);"></div>`,
+        iconSize: [14,14]
+      });
+      L.marker([a.lat, a.lng], { icon }).addTo(markersLayer)
+        .bindPopup(`<strong>${a.title}</strong><br>${formatNaira(a.rent)}/yr &middot; ${a.walkMin} min walk<br><a href="apartment.html?id=${a.id}">View details →</a>`);
+    });
+  }
+
+  document.getElementById("view-list-btn").addEventListener("click", () => {
+    document.getElementById("view-list-btn").classList.add("active");
+    document.getElementById("view-map-btn").classList.remove("active");
+    document.getElementById("list-view").style.display = "block";
+    document.getElementById("map-view").style.display = "none";
+  });
+  document.getElementById("view-map-btn").addEventListener("click", () => {
+    document.getElementById("view-map-btn").classList.add("active");
+    document.getElementById("view-list-btn").classList.remove("active");
+    document.getElementById("list-view").style.display = "none";
+    document.getElementById("map-view").style.display = "block";
+    initMap();
+    setTimeout(() => { map.invalidateSize(); updateMapMarkers(applyFilters()); }, 100);
+  });
+
+  applyFilters();
+</script>
+</body>
+</html>

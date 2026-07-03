@@ -1,0 +1,234 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Admin Dashboard — YabaSpace</title>
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+
+<header class="site-header">
+  <div class="wrap nav">
+    <a href="index.html" class="brand"><span class="brand-mark">Y</span>YabaSpace<span class="dot">.</span></a>
+    <nav class="nav-links">
+      <a href="index.html">Home</a>
+      <a href="search.html">Find Apartments</a>
+      <a href="about.html">About</a>
+      <a href="contact.html">Contact</a>
+    </nav>
+    <div class="nav-actions">
+      <div id="nav-auth-slot" style="display:flex; gap:10px; align-items:center;"></div>
+      <button class="nav-toggle" aria-label="Menu">☰</button>
+    </div>
+  </div>
+</header>
+
+<div class="dash-shell">
+  <aside class="dash-sidebar">
+    <div class="brand"><span class="brand-mark">Y</span>YabaSpace</div>
+    <nav class="dash-nav">
+      <a href="#listings" class="active" data-tab="listings">Manage Listings</a>
+      <a href="#users" data-tab="users">Manage Users</a>
+      <a href="#reports" data-tab="reports">Reports</a>
+      <a href="search.html">← Back to search</a>
+    </nav>
+  </aside>
+
+  <main class="dash-main">
+    <div class="dash-topbar">
+      <div>
+        <h2 style="margin-bottom:2px;">Admin overview</h2>
+        <p style="margin:0;">Platform-wide statistics and moderation tools.</p>
+      </div>
+    </div>
+
+    <div class="stat-grid">
+      <div class="stat-card"><div class="num" id="s-students">0</div><div class="label">Total students</div><div class="delta">registered accounts</div></div>
+      <div class="stat-card"><div class="num" id="s-landlords">0</div><div class="label">Total landlords</div><div class="delta">registered accounts</div></div>
+      <div class="stat-card"><div class="num" id="s-apartments">0</div><div class="label">Total apartments</div><div class="delta" id="s-apartments-delta"></div></div>
+      <div class="stat-card"><div class="num" id="s-pending">0</div><div class="label">Pending approvals</div></div>
+    </div>
+    <div class="stat-grid">
+      <div class="stat-card"><div class="num" id="s-approved">0</div><div class="label">Approved listings</div></div>
+      <div class="stat-card"><div class="num" id="s-rejected">0</div><div class="label">Rejected listings</div></div>
+      <div class="stat-card"><div class="num" id="s-mostviewed">—</div><div class="label">Most viewed apartment</div></div>
+      <div class="stat-card"><div class="num" id="s-reports">0</div><div class="label">Open reports</div></div>
+    </div>
+
+    <section id="tab-listings">
+      <div class="panel">
+        <div class="panel-head"><h3>Listings awaiting review</h3></div>
+        <table class="data-table">
+          <thead><tr><th>Apartment</th><th>Landlord</th><th>Community</th><th>Rent / yr</th><th>Status</th><th>Actions</th></tr></thead>
+          <tbody id="pending-tbody"></tbody>
+        </table>
+      </div>
+      <div class="panel">
+        <div class="panel-head"><h3>All listings</h3></div>
+        <table class="data-table">
+          <thead><tr><th>Apartment</th><th>Community</th><th>Rent / yr</th><th>Verified</th><th>Approval</th><th>Actions</th></tr></thead>
+          <tbody id="all-listings-tbody"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <section id="tab-users" style="display:none;">
+      <div class="panel">
+        <div class="panel-head"><h3>Registered users</h3></div>
+        <table class="data-table">
+          <thead><tr><th>Name</th><th>Role</th><th>Email</th><th>Actions</th></tr></thead>
+          <tbody id="users-tbody"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <section id="tab-reports" style="display:none;">
+      <div class="panel">
+        <div class="panel-head"><h3>Fake listing reports</h3></div>
+        <table class="data-table">
+          <thead><tr><th>Listing</th><th>Reason</th><th>Details</th><th>Date</th><th>Status</th><th>Actions</th></tr></thead>
+          <tbody id="reports-tbody"></tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+</div>
+
+<script src="js/data.js"></script>
+<script src="js/app.js"></script>
+<script>
+  const session = requireRole("admin");
+
+  function refreshAll() {
+    const users = getUsers();
+    const apts = getApartments();
+    const reports = getReports();
+
+    document.getElementById("s-students").textContent = users.filter(u => u.role === "student").length;
+    document.getElementById("s-landlords").textContent = users.filter(u => u.role === "landlord").length;
+    document.getElementById("s-apartments").textContent = apts.length;
+    document.getElementById("s-apartments-delta").textContent = `${apts.filter(a=>a.status==='available').length} available`;
+    document.getElementById("s-pending").textContent = apts.filter(a => a.approval === "pending").length;
+    document.getElementById("s-approved").textContent = apts.filter(a => a.approval !== "pending" && a.approval !== "rejected").length;
+    document.getElementById("s-rejected").textContent = apts.filter(a => a.approval === "rejected").length;
+    const topApt = [...apts].sort((a,b) => b.reviews - a.reviews)[0];
+    document.getElementById("s-mostviewed").textContent = topApt ? topApt.title.slice(0, 18) + (topApt.title.length > 18 ? "…" : "") : "—";
+    document.getElementById("s-reports").textContent = reports.filter(r => r.status === "pending").length;
+
+    const pending = apts.filter(a => a.approval === "pending");
+    document.getElementById("pending-tbody").innerHTML = pending.length ? pending.map(a => `
+      <tr>
+        <td>${a.title}</td>
+        <td>${a.landlord}</td>
+        <td>${a.community}</td>
+        <td class="mono">${formatNaira(a.rent)}</td>
+        <td><span class="status-badge pending">pending</span></td>
+        <td class="row-actions">
+          <button class="icon-btn" onclick="approveListing('${a.id}')">Approve</button>
+          <button class="icon-btn danger" onclick="rejectListing('${a.id}')">Reject</button>
+        </td>
+      </tr>`).join("") : `<tr><td colspan="6" style="color:var(--gray-500);">No listings waiting for review.</td></tr>`;
+
+    document.getElementById("all-listings-tbody").innerHTML = apts.map(a => `
+      <tr>
+        <td>${a.title}</td>
+        <td>${a.community}</td>
+        <td class="mono">${formatNaira(a.rent)}</td>
+        <td>${a.verified ? "✓" : "—"}</td>
+        <td><span class="status-badge ${a.approval === 'rejected' ? 'rejected' : (a.approval === 'pending' ? 'pending' : 'approved')}">${a.approval || "approved"}</span></td>
+        <td class="row-actions">
+          <button class="icon-btn" onclick="toggleVerified('${a.id}')">${a.verified ? "Unverify" : "Verify"}</button>
+          <button class="icon-btn danger" onclick="deleteAptAdmin('${a.id}')">Delete</button>
+        </td>
+      </tr>`).join("");
+
+    document.getElementById("users-tbody").innerHTML = users.map(u => `
+      <tr>
+        <td>${u.name}</td>
+        <td style="text-transform:capitalize;">${u.role}</td>
+        <td>${u.email}</td>
+        <td class="row-actions">
+          ${u.role !== "admin" ? `<button class="icon-btn danger" onclick="deleteUser('${u.id}')">Remove</button>` : `<span style="color:var(--gray-500); font-size:0.8rem;">Protected</span>`}
+        </td>
+      </tr>`).join("");
+
+    document.getElementById("reports-tbody").innerHTML = reports.length ? reports.map(r => `
+      <tr>
+        <td>${r.aptTitle}</td>
+        <td>${r.reason}</td>
+        <td>${r.details || "—"}</td>
+        <td class="mono">${r.date}</td>
+        <td><span class="status-badge ${r.status}">${r.status}</span></td>
+        <td class="row-actions">
+          ${r.status === "pending" ? `
+            <button class="icon-btn" onclick="resolveReport('${r.id}', 'dismissed')">Dismiss</button>
+            <button class="icon-btn danger" onclick="resolveReport('${r.id}', 'removed_listing')">Remove listing</button>
+          ` : `<span style="color:var(--gray-500); font-size:0.8rem;">Resolved</span>`}
+        </td>
+      </tr>`).join("") : `<tr><td colspan="6" style="color:var(--gray-500);">No reports filed yet.</td></tr>`;
+  }
+
+  function approveListing(id) {
+    const apts = getApartments();
+    const a = apts.find(x => x.id === id);
+    a.approval = "approved";
+    saveApartments(apts);
+    refreshAll();
+    toast("Listing approved and now visible to students.");
+  }
+  function rejectListing(id) {
+    const apts = getApartments();
+    const a = apts.find(x => x.id === id);
+    a.approval = "rejected";
+    saveApartments(apts);
+    refreshAll();
+    toast("Listing rejected.");
+  }
+  function toggleVerified(id) {
+    const apts = getApartments();
+    const a = apts.find(x => x.id === id);
+    a.verified = !a.verified;
+    saveApartments(apts);
+    refreshAll();
+    toast(a.verified ? "Landlord marked as verified." : "Verification removed.");
+  }
+  function deleteAptAdmin(id) {
+    if (!confirm("Delete this listing permanently?")) return;
+    saveApartments(getApartments().filter(a => a.id !== id));
+    refreshAll();
+    toast("Listing deleted.");
+  }
+  function deleteUser(id) {
+    if (!confirm("Remove this user account?")) return;
+    saveUsers(getUsers().filter(u => u.id !== id));
+    refreshAll();
+    toast("User removed.");
+  }
+  function resolveReport(id, outcome) {
+    const reports = getReports();
+    const r = reports.find(x => x.id === id);
+    r.status = outcome === "dismissed" ? "dismissed" : "resolved";
+    saveReports(reports);
+    if (outcome === "removed_listing") {
+      saveApartments(getApartments().filter(a => a.id !== r.aptId));
+    }
+    refreshAll();
+    toast("Report updated.");
+  }
+
+  document.querySelectorAll(".dash-nav a[data-tab]").forEach(link => {
+    link.addEventListener("click", (e) => {
+      e.preventDefault();
+      document.querySelectorAll(".dash-nav a[data-tab]").forEach(l => l.classList.remove("active"));
+      link.classList.add("active");
+      ["listings","users","reports"].forEach(t => {
+        document.getElementById("tab-" + t).style.display = (t === link.dataset.tab) ? "block" : "none";
+      });
+    });
+  });
+
+  refreshAll();
+</script>
+</body>
+</html>
